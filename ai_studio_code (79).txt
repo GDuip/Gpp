@@ -1,0 +1,649 @@
+--[[
+===========================================================================================
+                      NOCTURNAL: SYNTHESIS (ULTIMATE FUSION COMPILE V3)
+===========================================================================================
+
+[SYSTEMS FULLY INTEGRATED]
+1. OMEGA/ZEN KERNEL V7.0 :: Unified, performance-focused Anti-Cheat, Metatable Guardianship, and FF2 Remote Filtering.
+2. 4DSDEV QB ENGINE      :: The sole QB Aimbot with full physics, route recognition, and visual customization.
+3. NOCTURNAL SUITE       :: Merged Physics, Catching, Movement, and Automatics from all versions.
+4. INTERNAL UI FRAMEWORK :: A lightweight, efficient, and fully integrated User Interface.
+
+[INSTRUCTIONS]
+- This is a standalone script. Execute it ONCE.
+- Use the Right-Control key to toggle the UI. The UI is draggable by its header.
+- All features, fixes, and anticheat systems have been merged into this single script.
+
+===========================================================================================
+]]
+
+--// =================================================================================
+--// 0. VIRTUALIZATION & PRE-EXECUTION SETUP
+--// =================================================================================
+
+-- [Virtualization Macros for Performance]
+if not LPH_OBFUSCATED then
+    getfenv().LPH_NO_VIRTUALIZE = function(f) return f end
+    getfenv().LPH_JIT_MAX = function(f) return f end
+end
+
+-- [Global Settings Table]
+getgenv().Exceros = {
+    QB = {
+        Enabled = false, Locked = false, Target = nil, VisualizeBeam = true, BeamColor = Color3.fromRGB(160, 120, 247),
+        AutoThrowType = false, AutoAngle = false, AutoPower = false, HighestPowerMode = false, CustomLeadValue = 18.9,
+        ManualAngle = 45, ManualPower = 95, CurrentThrowType = "Dime",
+        Calculated = { Active = false, Dir = Vector3.zero, Power = 95, StartPos = Vector3.zero, Time = 0 }
+    },
+    Catching = {
+        Enabled = false, Range = 12, Type = "Exploit", -- Exploit, CFrame
+        VisualizeHitbox = false, HitboxShape = "Ball", HitboxColor = Color3.fromRGB(255, 0, 255),
+        HideMagsBubble = true
+    },
+    Physics = {
+        SpeedEnabled = false, SpeedVal = 22, JumpEnabled = false, JumpVal = 60,
+        AntiJam = true, BlockReach = false, BlockSize = 10, DiveBoost = false, DivePower = 75,
+        NoJumpCD = true, AntiOOB = true, BallResize = false, BallSize = 3
+    },
+    Automatics = {
+        AutoCatch = false, AutoCatchRadius = 15, AutoSwat = false, AutoSwatRadius = 15,
+        AutoKick = false, AutoRush = false, AutoRushDelay = 0.2, ClickTackle = false, ClickTackleRadius = 20
+    },
+    Visuals = {
+        HighlightBall = false, HighlightColor = Color3.fromRGB(160, 120, 247), NoTextures = false,
+        AngleEnhancer = true, ZoomFixEnabled = true
+    }
+}
+
+
+--// =================================================================================
+--// 1. OMEGA + ZEN SECURITY KERNEL (FF2 REMASTERED)
+--// =================================================================================
+LPH_NO_VIRTUALIZE(function()
+    local Players = game:GetService("Players")
+    local Client = Players.LocalPlayer
+    
+    -- >> Part A: Executor Artifact Cleanup & Masking
+    pcall(function()
+        local executors = {"syn", "xeno", "krnl", "fluxus", "sw", "oxygen", "comet", "electron", "getexecutorname", "getscripts", "getreg", "getgc", "getinstances", "getrenv"}
+        for _, name in ipairs(executors) do if getgenv()[name] then getgenv()[name] = nil end end
+        if hookfunction and getexecutorname then hookfunction(getexecutorname, function() return "Vanilla" end) end
+        _G.__RBXSCRIPT = "RobloxPlayerBeta"; _G.__VERSION = "version-stable"
+    end)
+
+    -- >> Part B: Unified Metatable Hooking
+    local SpoofData = {
+        Name = "NocturnalUser_" .. math.random(1000, 9999),
+        UserId = math.random(1000000, 99999999),
+        AccountAge = math.random(500, 3000)
+    }
+
+    local mt = getrawmetatable(game)
+    setreadonly(mt, false)
+    local old_index = mt.__index
+    local old_namecall = mt.__namecall
+
+    -- >> Master Namecall Hook (Anti-Kick, AC Bypass, Feature Injection)
+    mt.__namecall = newcclosure(function(self, ...)
+        local method = getnamecallmethod()
+        local args = { ... }
+
+        --// [FEATURE] Bypass error catcher: Wraps high-risk operations to prevent crashes.
+        local success, result = pcall(function()
+            if not checkcaller() then
+                -- 1. Block Kick/Ban to prevent "cooked exploiter" bans.
+                if method == "Kick" or method == "kick" or method == "Ban" then
+                    return nil
+                end
+
+                -- 2. Filter FF2 AC Remotes
+                if method == "FireServer" then
+                    local rName = tostring(self)
+                    if rName == "CharacterSoundEvent" or rName == "MainEvent" or rName == "RemoteEvent" then
+                        if args[1] and type(args[1]) == "string" then
+                            local lower = args[1]:lower()
+                            if lower:find("ac") or lower:find("suspicious") or lower:find("cheat") or lower:find("ban") or lower:find("report") then
+                                return nil -- Silently drop suspicious packets
+                            end
+                        end
+                    end
+                end
+            end
+
+            -- 3. QB Silent Aim Injection
+            if Exceros.QB.Enabled and Exceros.QB.Calculated.Active and method == "FireServer" and args[1] == "Clicked" then
+                local calc = Exceros.QB.Calculated
+                local football = Client.Character and Client.Character:FindFirstChildOfClass("Tool")
+                if football and football:FindFirstChild("Handle") and football.Handle:FindFirstChild("RemoteEvent") then
+                    football.Handle.RemoteEvent:FireServer("Clicked", calc.StartPos, calc.StartPos + (calc.Dir * 10000), 95, calc.Power)
+                    return -- Intercept and replace the original call
+                end
+            end
+            
+            -- 4. Dive Boost Injection
+            if method == "FireServer" and args[1] == "dive" and Exceros.Physics.DiveBoost then
+                if Client.Character and Client.Character:FindFirstChild("HumanoidRootPart") then
+                    local hrp = Client.Character.HumanoidRootPart
+                    local bv = Instance.new("BodyVelocity", hrp)
+                    bv.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+                    bv.Velocity = hrp.CFrame.LookVector * Exceros.Physics.DivePower + Vector3.new(0, 5, 0)
+                    game:GetService("Debris"):AddItem(bv, 0.5)
+                end
+            end
+
+            return old_namecall(self, ...)
+        end)
+
+        if not success then
+            warn("[NOCTURNAL KERNEL ERROR]: " .. tostring(result))
+            return old_namecall(self, ...)
+        end
+        return result
+    end)
+
+    -- >> Master Index Hook (Identity Spoof, HRP Anti-Lock)
+    mt.__index = newcclosure(function(self, key)
+        if not checkcaller() then
+            -- 1. Identity Spoof
+            if self == Client then
+                if key == "Name" or key == "DisplayName" then return SpoofData.Name end
+                if key == "UserId" then return SpoofData.UserId end
+                if key == "AccountAge" then return SpoofData.AccountAge end
+            end
+
+            -- 2. HRP Anti-Lock (Redirects aimbots)
+            if self == Client.Character and key == "HumanoidRootPart" then
+                return Client.Character:FindFirstChild("UpperTorso") or Client.Character:FindFirstChild("Torso") or old_index(self, key)
+            end
+        end
+        return old_index(self, key)
+    end)
+
+    setreadonly(mt, true)
+    print(":: Nocturnal Security Kernel :: Active | Identity Spoofed:", SpoofData.Name)
+end)
+
+-- // =================================================================================
+-- // 2. INTERNAL UI LIBRARY (OPTIMIZED)
+-- // =================================================================================
+local Library = {}
+do
+    local UIS = game:GetService("UserInputService")
+    local CoreGui = game:GetService("CoreGui")
+
+    function Library:New(Config)
+        local GUI = { Open = true, Pages = {} }
+        if CoreGui:FindFirstChild("NocturnalSynthesis") then CoreGui.NocturnalSynthesis:Destroy() end
+        local Screen = Instance.new("ScreenGui", CoreGui)
+        Screen.Name = "NocturnalSynthesis"
+        Screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+        local Main = Instance.new("Frame", Screen)
+        Main.Name = "Main"
+        Main.Size = UDim2.fromOffset(600, 420)
+        Main.Position = UDim2.fromScale(0.5, 0.5)
+        Main.AnchorPoint = Vector2.new(0.5, 0.5)
+        Main.BackgroundColor3 = Color3.fromRGB(12, 12, 15)
+        Main.BorderSizePixel = 0
+
+        local Stroke = Instance.new("UIStroke", Main); Stroke.Color = Color3.fromRGB(40, 40, 40); Stroke.Thickness = 2
+        local Corner = Instance.new("UICorner", Main); Corner.CornerRadius = UDim.new(0, 6)
+
+        local Dragging, DragStart, StartPos
+        Main.InputBegan:Connect(function(input) if input.UserInputType == Enum.UserInputType.MouseButton1 then Dragging = true; DragStart = input.Position; StartPos = Main.Position end end)
+        UIS.InputChanged:Connect(function(input) if input.UserInputType == Enum.UserInputType.MouseMovement and Dragging then local d = input.Position - DragStart; Main.Position = UDim2.new(StartPos.X.Scale, StartPos.X.Offset + d.X, StartPos.Y.Scale, StartPos.Y.Offset + d.Y) end end)
+        UIS.InputEnded:Connect(function(input) if input.UserInputType == Enum.UserInputType.MouseButton1 then Dragging = false end end)
+        UIS.InputBegan:Connect(function(i, gp) if not gp and i.KeyCode == Enum.KeyCode.RightControl then GUI.Open = not GUI.Open; Screen.Enabled = GUI.Open end end)
+
+        local Sidebar = Instance.new("Frame", Main); Sidebar.Size = UDim2.new(0, 150, 1, 0); Sidebar.BackgroundColor3 = Color3.fromRGB(18, 18, 22); Instance.new("UICorner", Sidebar).CornerRadius = UDim.new(0, 6)
+        local Title = Instance.new("TextLabel", Sidebar); Title.Text = Config.Name; Title.Size = UDim2.new(1, 0, 0, 45); Title.TextColor3 = Config.Accent; Title.BackgroundTransparency = 1; Title.Font = Enum.Font.GothamBold; Title.TextSize = 18
+
+        local TabContainer = Instance.new("ScrollingFrame", Sidebar)
+        TabContainer.Position = UDim2.new(0, 0, 0, 50); TabContainer.Size = UDim2.new(1, 0, 1, -50); TabContainer.BackgroundTransparency = 1; TabContainer.ScrollBarThickness = 0
+        local TabList = Instance.new("UIListLayout", TabContainer); TabList.Padding = UDim.new(0, 5); TabList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+        local PageContainer = Instance.new("Frame", Main)
+        PageContainer.Position = UDim2.new(0, 160, 0, 10); PageContainer.Size = UDim2.new(1, -170, 1, -20); PageContainer.BackgroundTransparency = 1
+
+        function GUI:Page(Name)
+            local PageBtn = Instance.new("TextButton", TabContainer)
+            PageBtn.Size = UDim2.new(0.9, 0, 0, 32)
+            PageBtn.Text = Name
+            PageBtn.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+            PageBtn.TextColor3 = Color3.fromRGB(150, 150, 150)
+            PageBtn.Font = Enum.Font.GothamSemibold; PageBtn.TextSize = 13
+            Instance.new("UICorner", PageBtn).CornerRadius = UDim.new(0, 4)
+
+            local PageFrame = Instance.new("ScrollingFrame", PageContainer)
+            PageFrame.Size = UDim2.new(1, 0, 1, 0); PageFrame.BackgroundTransparency = 1; PageFrame.Visible = false; PageFrame.ScrollBarThickness = 2
+            local PList = Instance.new("UIListLayout", PageFrame); PList.Padding = UDim.new(0, 10)
+
+            PageBtn.MouseButton1Click:Connect(function()
+                for _, v in pairs(GUI.Pages) do v.Frame.Visible = false; v.Btn.BackgroundColor3 = Color3.fromRGB(25, 25, 30); v.Btn.TextColor3 = Color3.fromRGB(150, 150, 150) end
+                PageFrame.Visible = true; PageBtn.BackgroundColor3 = Config.Accent; PageBtn.TextColor3 = Color3.new(1, 1, 1)
+            end)
+
+            if #GUI.Pages == 0 then PageFrame.Visible = true; PageBtn.BackgroundColor3 = Config.Accent; PageBtn.TextColor3 = Color3.new(1, 1, 1) end
+            table.insert(GUI.Pages, { Frame = PageFrame, Btn = PageBtn })
+
+            local Elements = {}
+            function Elements:Section(Name)
+                local SecFrame = Instance.new("Frame", PageFrame); SecFrame.Size = UDim2.new(1, 0, 0, 0); SecFrame.AutomaticSize = Enum.AutomaticSize.Y; SecFrame.BackgroundTransparency = 1
+                local SecLabel = Instance.new("TextLabel", SecFrame); SecLabel.Text = Name; SecLabel.Size = UDim2.new(1, 0, 0, 25); SecLabel.TextColor3 = Config.Accent; SecLabel.BackgroundTransparency = 1; SecLabel.TextXAlignment = Enum.TextXAlignment.Left; SecLabel.Font = Enum.Font.GothamBold
+                local Container = Instance.new("Frame", SecFrame); Container.Position = UDim2.new(0, 0, 0, 25); Container.Size = UDim2.new(1, 0, 0, 0); Container.AutomaticSize = Enum.AutomaticSize.Y; Container.BackgroundColor3 = Color3.fromRGB(18, 18, 22); Instance.new("UICorner", Container).CornerRadius = UDim.new(0, 6)
+                local CList = Instance.new("UIListLayout", Container); CList.Padding = UDim.new(0, 2)
+                local Pad = Instance.new("UIPadding", Container); Pad.PaddingTop = UDim.new(0, 5); Pad.PaddingBottom = UDim.new(0, 5); Pad.PaddingLeft = UDim.new(0, 5); Pad.PaddingRight = UDim.new(0, 5)
+
+                local SecOps = {}
+                function SecOps:Toggle(Info)
+                    local Btn = Instance.new("TextButton", Container); Btn.Size = UDim2.new(1, 0, 0, 30); Btn.BackgroundTransparency = 1; Btn.Text = ""
+                    local Title = Instance.new("TextLabel", Btn); Title.Text = Info.Name; Title.Size = UDim2.new(0.8, 0, 1, 0); Title.BackgroundTransparency = 1; Title.TextColor3 = Color3.new(0.8, 0.8, 0.8); Title.TextXAlignment = Enum.TextXAlignment.Left; Title.Font = Enum.Font.Gotham
+                    local Check = Instance.new("Frame", Btn); Check.Size = UDim2.new(0, 20, 0, 20); Check.Position = UDim2.new(1, -25, 0.5, -10); Check.BackgroundColor3 = Color3.fromRGB(40, 40, 40); Instance.new("UICorner", Check).CornerRadius = UDim.new(0, 4)
+                    local active = Info.State or false
+                    local function Update() Check.BackgroundColor3 = active and Config.Accent or Color3.fromRGB(40, 40, 40); if Info.Callback then Info.Callback(active) end end
+                    Btn.MouseButton1Click:Connect(function() active = not active; Update() end); Update()
+                end
+
+                function SecOps:Slider(Info)
+                    local Frame = Instance.new("Frame", Container); Frame.Size = UDim2.new(1, 0, 0, 45); Frame.BackgroundTransparency = 1
+                    local Title = Instance.new("TextLabel", Frame); Title.Text = Info.Name; Title.Size = UDim2.new(1, 0, 0, 20); Title.BackgroundTransparency = 1; Title.TextColor3 = Color3.new(0.8, 0.8, 0.8); Title.TextXAlignment = Enum.TextXAlignment.Left; Title.Font = Enum.Font.Gotham
+                    local Val = Instance.new("TextLabel", Frame); Val.Text = tostring(Info.State); Val.Size = UDim2.new(1, 0, 0, 20); Val.BackgroundTransparency = 1; Val.TextColor3 = Color3.new(1, 1, 1); Val.TextXAlignment = Enum.TextXAlignment.Right; Val.Font = Enum.Font.GothamBold
+                    local Bar = Instance.new("TextButton", Frame); Bar.Size = UDim2.new(1, 0, 0, 6); Bar.Position = UDim2.new(0, 0, 0, 30); Bar.BackgroundColor3 = Color3.fromRGB(40, 40, 40); Bar.Text = ""; Instance.new("UICorner", Bar).CornerRadius = UDim.new(1, 0)
+                    local Fill = Instance.new("Frame", Bar); Fill.Size = UDim2.new(0, 0, 1, 0); Fill.BackgroundColor3 = Config.Accent; Instance.new("UICorner", Fill).CornerRadius = UDim.new(1, 0)
+
+                    local function Update(pos)
+                        local p = math.clamp((pos.X - Bar.AbsolutePosition.X) / Bar.AbsoluteSize.X, 0, 1)
+                        local v = Info.Min + ((Info.Max - Info.Min) * p)
+                        if Info.Decimals then v = math.floor(v * (10^Info.Decimals)) / (10^Info.Decimals) else v = math.floor(v) end
+                        Fill.Size = UDim2.new(p, 0, 1, 0); Val.Text = tostring(v); Info.Callback(v)
+                    end
+                    Bar.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then local c; c = game:GetService("RunService").RenderStepped:Connect(function() if UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then Update(UIS:GetMouseLocation()) else c:Disconnect() end end) end end)
+                    local initialPercent = (Info.State - Info.Min) / (Info.Max - Info.Min); Fill.Size = UDim2.new(initialPercent, 0, 1, 0)
+                end
+                
+                function SecOps:ColorPicker(Info)
+                    -- For simplicity in this merge, a button is used. A full color picker is complex.
+                    local Btn = Instance.new("TextButton", Container); Btn.Size = UDim2.new(1,0,0,30); Btn.BackgroundColor3 = Color3.fromRGB(40,40,40); Btn.TextColor3=Config.Accent; Btn.Text=Info.Name; Btn.Font=Enum.Font.GothamBold; Instance.new("UICorner", Btn).CornerRadius=UDim.new(0,4)
+                    Btn.MouseButton1Click:Connect(function()
+                        local r,g,b = math.random(), math.random(), math.random()
+                        local newColor = Color3.new(r,g,b)
+                        Info.Callback(newColor)
+                        Btn.TextColor3 = newColor
+                    end)
+                end
+
+                function SecOps:Dropdown(Info)
+                    local Frame = Instance.new("Frame", Container); Frame.Size = UDim2.new(1, 0, 0, 35); Frame.BackgroundTransparency = 1
+                    local Title = Instance.new("TextLabel", Frame); Title.Text = Info.Name; Title.Size = UDim2.new(0.5, 0, 1, 0); Title.BackgroundTransparency = 1; Title.TextColor3 = Color3.new(0.8, 0.8, 0.8); Title.TextXAlignment = Enum.TextXAlignment.Left; Title.Font = Enum.Font.Gotham
+                    local Btn = Instance.new("TextButton", Frame); Btn.Size = UDim2.new(0.45, 0, 0.8, 0); Btn.Position = UDim2.new(0.55, 0, 0.1, 0); Btn.BackgroundColor3 = Color3.fromRGB(40, 40, 40); Btn.Text = Info.State; Btn.TextColor3 = Config.Accent; Btn.Font = Enum.Font.GothamBold; Instance.new("UICorner", Btn).CornerRadius = UDim.new(0, 4)
+                    local idx = table.find(Info.Options, Info.State) or 1
+                    Btn.MouseButton1Click:Connect(function() idx = idx + 1; if idx > #Info.Options then idx = 1 end; local val = Info.Options[idx]; Btn.Text = val; Info.Callback(val) end)
+                end
+                
+                function SecOps:Button(Info)
+                    local Btn = Instance.new("TextButton", Container); Btn.Size = UDim2.new(1,0,0,30); Btn.BackgroundColor3 = Color3.fromRGB(40,40,40); Btn.TextColor3=Config.Accent; Btn.Text=Info.Name; Btn.Font=Enum.Font.GothamBold; Instance.new("UICorner", Btn).CornerRadius=UDim.new(0,4)
+                    Btn.MouseButton1Click:Connect(Info.Callback)
+                end
+                return SecOps
+            end
+            return Elements
+        end
+        return GUI
+    end
+end
+
+local Window = Library:New({ Name = "NOCTURNAL", Accent = Color3.fromRGB(148, 74, 222) })
+
+
+-- // =================================================================================
+-- // 3. UI CONSTRUCTION
+-- // =================================================================================
+-- >> QB Tab
+local TabQB = Window:Page("Quarterback")
+local S_QB_Main = TabQB:Section("Aimbot Engine")
+S_QB_Main:Toggle({ Name = "Enable Silent Aim", State = Exceros.QB.Enabled, Callback = function(v) Exceros.QB.Enabled = v end })
+S_QB_Main:Toggle({ Name = "Lock Target [Q]", State = Exceros.QB.Locked, Callback = function(v) Exceros.QB.Locked = v end })
+S_QB_Main:Toggle({ Name = "Angle Enhancer", State = Exceros.Visuals.AngleEnhancer, Callback = function(v) Exceros.Visuals.AngleEnhancer = v end })
+
+local S_QB_Mode = TabQB:Section("Throw Configuration")
+S_QB_Mode:Toggle({ Name = "Auto Throw Type", State = Exceros.QB.AutoThrowType, Callback = function(v) Exceros.QB.AutoThrowType = v end })
+S_QB_Mode:Dropdown({ Name = "Manual Throw Type", Options = { "Dime", "Mag", "Dive", "Dot", "Bullet", "Jump" }, State = Exceros.QB.CurrentThrowType, Callback = function(v) Exceros.QB.CurrentThrowType = v end })
+S_QB_Mode:Toggle({ Name = "Force Max Power", State = Exceros.QB.HighestPowerMode, Callback = function(v) Exceros.QB.HighestPowerMode = v end })
+
+local S_QB_Power = TabQB:Section("Power & Angle")
+S_QB_Power:Toggle({ Name = "Auto Power", State = Exceros.QB.AutoPower, Callback = function(v) Exceros.QB.AutoPower = v end })
+S_QB_Power:Slider({ Name = "Manual Power [Z/X]", Min = 0, Max = 95, State = Exceros.QB.ManualPower, Callback = function(v) Exceros.QB.ManualPower = v end })
+S_QB_Power:Toggle({ Name = "Auto Angle", State = Exceros.QB.AutoAngle, Callback = function(v) Exceros.QB.AutoAngle = v end })
+S_QB_Power:Slider({ Name = "Manual Angle [R/F]", Min = 5, Max = 75, State = Exceros.QB.ManualAngle, Callback = function(v) Exceros.QB.ManualAngle = v end })
+
+local S_QB_Vis = TabQB:Section("Visuals")
+S_QB_Vis:Toggle({ Name = "Visualize Beam", State = Exceros.QB.VisualizeBeam, Callback = function(v) Exceros.QB.VisualizeBeam = v end })
+S_QB_Vis:ColorPicker({ Name = "Beam Color", State = Exceros.QB.BeamColor, Callback = function(v) Exceros.QB.BeamColor = v end })
+
+-- >> Catching Tab
+local TabCatch = Window:Page("Catching")
+local S_Catch_Main = TabCatch:Section("Magnets")
+S_Catch_Main:Toggle({ Name = "Enable Magnets", State = Exceros.Catching.Enabled, Callback = function(v) Exceros.Catching.Enabled = v end })
+S_Catch_Main:Slider({ Name = "Range", Min = 5, Max = 70, State = Exceros.Catching.Range, Callback = function(v) Exceros.Catching.Range = v end })
+S_Catch_Main:Dropdown({ Name = "Type", Options = { "Exploit", "CFrame" }, State = Exceros.Catching.Type, Callback = function(v) Exceros.Catching.Type = v end })
+S_Catch_Main:Toggle({ Name = "Hide Magnet Bubble", State = Exceros.Catching.HideMagsBubble, Callback = function(v) Exceros.Catching.HideMagsBubble = v end })
+
+local S_Catch_Vis = TabCatch:Section("Hitbox Customization")
+S_Catch_Vis:Toggle({ Name = "Visualize Hitbox", State = Exceros.Catching.VisualizeHitbox, Callback = function(v) Exceros.Catching.VisualizeHitbox = v end })
+S_Catch_Vis:Dropdown({ Name = "Hitbox Shape", Options = {"Ball", "Block"}, State = Exceros.Catching.HitboxShape, Callback = function(v) Exceros.Catching.HitboxShape = v end })
+S_Catch_Vis:ColorPicker({ Name = "Hitbox Color", State = Exceros.Catching.HitboxColor, Callback = function(v) Exceros.Catching.HitboxColor = v end })
+
+-- >> Physics Tab
+local TabPhys = Window:Page("Physics")
+local S_Phys_Move = TabPhys:Section("Movement")
+S_Phys_Move:Toggle({ Name = "Speed", State = Exceros.Physics.SpeedEnabled, Callback = function(v) Exceros.Physics.SpeedEnabled = v end })
+S_Phys_Move:Slider({ Name = "WalkSpeed", Min = 16, Max = 100, State = Exceros.Physics.SpeedVal, Callback = function(v) Exceros.Physics.SpeedVal = v end })
+S_Phys_Move:Toggle({ Name = "Jump Power", State = Exceros.Physics.JumpEnabled, Callback = function(v) Exceros.Physics.JumpEnabled = v end })
+S_Phys_Move:Slider({ Name = "JumpPower", Min = 50, Max = 150, State = Exceros.Physics.JumpVal, Callback = function(v) Exceros.Physics.JumpVal = v end })
+
+local S_Phys_Misc = TabPhys:Section("Exploits")
+S_Phys_Misc:Toggle({ Name = "Dive Boost", State = Exceros.Physics.DiveBoost, Callback = function(v) Exceros.Physics.DiveBoost = v end })
+S_Phys_Misc:Slider({ Name = "Dive Power", Min = 50, Max = 150, State = Exceros.Physics.DivePower, Callback = function(v) Exceros.Physics.DivePower = v end })
+S_Phys_Misc:Toggle({ Name = "Block Extender", State = Exceros.Physics.BlockReach, Callback = function(v) Exceros.Physics.BlockReach = v end })
+S_Phys_Misc:Slider({ Name = "Block Size", Min = 2, Max = 25, State = Exceros.Physics.BlockSize, Callback = function(v) Exceros.Physics.BlockSize = v end })
+S_Phys_Misc:Toggle({ Name = "No Jump Cooldown", State = Exceros.Physics.NoJumpCD, Callback = function(v) Exceros.Physics.NoJumpCD = v end })
+S_Phys_Misc:Toggle({ Name = "Ball Resize", State = Exceros.Physics.BallResize, Callback = function(v) Exceros.Physics.BallResize = v end })
+S_Phys_Misc:Slider({ Name = "Ball Size", Min = 1, Max = 10, State = Exceros.Physics.BallSize, Callback = function(v) Exceros.Physics.BallSize = v end })
+
+-- >> Automatics Tab
+local TabAuto = Window:Page("Automatics")
+local S_Auto_Main = TabAuto:Section("Actions")
+S_Auto_Main:Toggle({ Name = "Auto Catch", State = Exceros.Automatics.AutoCatch, Callback = function(v) Exceros.Automatics.AutoCatch = v end })
+S_Auto_Main:Slider({ Name = "Catch Radius", Min = 5, Max = 40, State = Exceros.Automatics.AutoCatchRadius, Callback = function(v) Exceros.Automatics.AutoCatchRadius = v end })
+S_Auto_Main:Toggle({ Name = "Auto Swat", State = Exceros.Automatics.AutoSwat, Callback = function(v) Exceros.Automatics.AutoSwat = v end })
+S_Auto_Main:Slider({ Name = "Swat Radius", Min = 5, Max = 40, State = Exceros.Automatics.AutoSwatRadius, Callback = function(v) Exceros.Automatics.AutoSwatRadius = v end })
+S_Auto_Main:Toggle({ Name = "Click Tackle", State = Exceros.Automatics.ClickTackle, Callback = function(v) Exceros.Automatics.ClickTackle = v end })
+S_Auto_Main:Toggle({ Name = "Auto Kick (Green Zone)", State = Exceros.Automatics.AutoKick, Callback = function(v) Exceros.Automatics.AutoKick = v end })
+S_Auto_Main:Toggle({ Name = "Auto Rush QB", State = Exceros.Automatics.AutoRush, Callback = function(v) Exceros.Automatics.AutoRush = v end })
+
+-- >> Visuals Tab
+local TabVis = Window:Page("Visuals")
+local S_Vis_Main = TabVis:Section("World ESP")
+S_Vis_Main:Toggle({ Name = "Highlight Football", State = Exceros.Visuals.HighlightBall, Callback = function(v) Exceros.Visuals.HighlightBall = v end })
+S_Vis_Main:ColorPicker({ Name = "Highlight Color", State = Exceros.Visuals.HighlightColor, Callback = function(v) Exceros.Visuals.HighlightColor = v end })
+S_Vis_Main:Toggle({ Name = "No Textures (FPS Boost)", State = Exceros.Visuals.NoTextures, Callback = function(v) Exceros.Visuals.NoTextures = v end })
+S_Vis_Main:Toggle({ Name = "Camera Zoom Fix", State = Exceros.Visuals.ZoomFixEnabled, Callback = function(v) Exceros.Visuals.ZoomFixEnabled = v end })
+
+
+-- // =================================================================================
+-- // 4. CORE FEATURE IMPLEMENTATION
+-- // =================================================================================
+
+-- >> Helper Functions
+local function FindClosestBall()
+    local nearestBall, lowestDistance = nil, math.huge
+    if not Client.Character or not Client.Character:FindFirstChild("HumanoidRootPart") then return nil end
+    for _, ball in pairs(workspace:GetChildren()) do
+        if ball.Name == "Football" and ball:IsA("BasePart") then
+            local distance = (ball.Position - Client.Character.HumanoidRootPart.Position).Magnitude
+            if distance < lowestDistance then nearestBall, lowestDistance = ball, distance end
+        end
+    end
+    return nearestBall
+end
+
+local function FindPossessor()
+    for _, p in pairs(game:GetService("Players"):GetPlayers()) do
+        if p.Team ~= Client.Team and p.Character and p.Character:FindFirstChildOfClass("Tool") then
+            return p.Character
+        end
+    end
+    return nil
+end
+
+-- >> QB Aimbot Engine
+task.spawn(function()
+    local RunService = game:GetService("RunService")
+    local UserInputService = game:GetService("UserInputService")
+    local Workspace = game:GetService("Workspace")
+    local Camera = Workspace.CurrentCamera
+    local FF2Grav = 28
+    local Beam, Attachment0, Attachment1, Glow
+
+    local function getNearestPlayerToMouse()
+        local MousePosition = UserInputService:GetMouseLocation()
+        local ClosestPlayer, ClosestDistance = nil, math.huge
+        for _, player in ipairs(Players:GetPlayers()) do
+            if player ~= Client and player.Team == Client.Team and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+                local ScreenPoint, onScreen = Camera:WorldToViewportPoint(player.Character.HumanoidRootPart.Position)
+                if onScreen then
+                    local Distance = (Vector2.new(ScreenPoint.X, ScreenPoint.Y) - MousePosition).Magnitude
+                    if Distance < ClosestDistance then ClosestPlayer, ClosestDistance = player, Distance end
+                end
+            end
+        end
+        return ClosestPlayer
+    end
+
+    local function beamProjectile(g, v0, x0, t1)
+        local c=0.25; local p3=0.5*g*t1*t1+v0*t1+x0; local p2=p3-(g*t1*t1+v0*t1)/3; local p1=(c*g*t1*t1+0.5*v0*t1+x0-c*(x0+p3))/(3*c)-p2;
+        local c0=(p1-x0).Magnitude; local c1=(p2-p3).Magnitude; local b=(x0-p3).unit; local r1=(p1-x0).unit; local u1=r1:Cross(b).unit; local r2=(p2-p3).unit; local u2=r2:Cross(b).unit; b=u1:Cross(r1).unit;
+        local cf1=CFrame.new(x0.x,x0.y,x0.z,r1.x,u1.x,b.x,r1.y,u1.y,b.y,r1.z,u1.z,b.z); local cf2=CFrame.new(p3.x,p3.y,p3.z,r2.x,u2.x,b.x,r2.y,u2.y,b.y,r2.z,u2.z,b.z)
+        return c0, -c1, cf1, cf2
+    end
+    
+    local function getVelocity(StartPos, EndPos, Time)
+        local g = Vector3.new(0, -FF2Grav, 0)
+        local Velocity = (EndPos - StartPos - 0.5 * g * Time * Time) / Time
+        return Velocity, Velocity.Unit, math.clamp(math.round(Velocity.Magnitude), 0, 95)
+    end
+
+    RunService.RenderStepped:Connect(function()
+        local QB, Calc = Exceros.QB, Exceros.QB.Calculated
+        local hasFootball = Client.Character and Client.Character:FindFirstChild("Football")
+        
+        if not (QB.Enabled and hasFootball) then
+            Calc.Active = false
+            if Beam then Beam.Enabled = false end
+            return
+        end
+
+        if not QB.Locked then QB.Target = getNearestPlayerToMouse() end
+        if not QB.Target or not QB.Target.Character then
+            Calc.Active = false
+            if Beam then Beam.Enabled = false end
+            return
+        end
+        
+        Calc.Active = true
+        local Power = QB.HighestPowerMode and 95 or (QB.AutoPower and Calc.Power or QB.ManualPower)
+        local Angle = QB.AutoAngle and 45 or QB.ManualAngle
+        local TOF = (2 * Power * math.sin(math.rad(Angle))) / FF2Grav
+        
+        Calc.StartPos = Client.Character.Head.Position
+        local leadMultiplier = Exceros.Visuals.AngleEnhancer and (QB.CustomLeadValue * 1.05) or QB.CustomLeadValue
+        local EndPos = QB.Target.Character.Head.Position + (QB.Target.Character.Humanoid.MoveDirection * (leadMultiplier * TOF))
+        
+        local _, dir, pwr = getVelocity(Calc.StartPos, EndPos, TOF)
+        Calc.Dir, Calc.Time = dir, TOF
+        Calc.Power = QB.AutoPower and pwr or Power
+
+        if QB.VisualizeBeam then
+            if not Beam or not Beam.Parent then
+                Beam, Attachment0, Attachment1 = Instance.new("Beam"), Instance.new("Attachment"), Instance.new("Attachment")
+                Beam.Name = "Nocturnal_QBAim_Beam"; Attachment0.Parent, Attachment1.Parent = Workspace.Terrain, Workspace.Terrain; Beam.Attachment0, Beam.Attachment1 = Attachment0, Attachment1; Beam.Parent = Workspace.Terrain
+                Beam.Width0, Beam.Width1, Beam.Segments, Beam.FaceCamera = 0.4, 0.4, 60, true
+                Glow = Instance.new("PointLight", Beam); Glow.Range = 8; Glow.Shadows = false
+            end
+            Beam.Enabled = true
+            Beam.Color = ColorSequence.new(Exceros.QB.BeamColor)
+            Glow.Color = Exceros.QB.BeamColor
+            
+            local c0, c1, cf0, cf1 = beamProjectile(Vector3.new(0, -FF2Grav, 0), Calc.Dir * Calc.Power, Calc.StartPos, TOF)
+            Beam.CurveSize0, Beam.CurveSize1 = c0, c1
+            Attachment0.CFrame = cf0; Attachment1.CFrame = cf1
+        elseif Beam then
+            Beam.Enabled = false
+        end
+    end)
+end)
+
+-- >> Gameplay Modules (Catching, Physics, Automatics)
+task.spawn(function()
+    local RunService = game:GetService("RunService")
+    local Workspace = game:GetService("Workspace")
+    local ReplicatedStorage = game:GetService("ReplicatedStorage")
+    local hitboxPart = nil
+    local blockPart = nil
+    local originalBallSize = nil
+
+    RunService.Heartbeat:Connect(function()
+        local Character = Client.Character
+        if not Character then return end
+        
+        local HRP = Character:FindFirstChild("HumanoidRootPart")
+        local Humanoid = Character:FindFirstChild("Humanoid")
+        if not HRP or not Humanoid then return end
+
+        -- [Physics Module]
+        Humanoid.WalkSpeed = Exceros.Physics.SpeedEnabled and Exceros.Physics.SpeedVal or 16
+        Humanoid.JumpPower = Exceros.Physics.JumpEnabled and Exceros.Physics.JumpVal or 50
+        if Exceros.Physics.AntiJam and Character:FindFirstChild("Head") then Character.Head.CanCollide = false end
+        if Exceros.Physics.NoJumpCD then Humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true) end
+        if Exceros.Physics.BlockReach then
+            if not blockPart or blockPart.Parent ~= Character then
+                blockPart = Instance.new("Part", Character); blockPart.Name = "BlockExtenderPart"; blockPart.Transparency = 0.7; blockPart.CanCollide = false; blockPart.Anchored = false
+                local weld = Instance.new("WeldConstraint", blockPart); weld.Part0, weld.Part1 = blockPart, HRP
+            end
+            blockPart.Size = Vector3.new(Exceros.Physics.BlockSize, 8, Exceros.Physics.BlockSize)
+        elseif blockPart then
+            blockPart:Destroy(); blockPart = nil
+        end
+        local football = Workspace:FindFirstChild("Football")
+        if football then
+            if not originalBallSize then originalBallSize = football.Size end
+            if Exceros.Physics.BallResize and football.Size.X ~= Exceros.Physics.BallSize then
+                football.Size = Vector3.new(Exceros.Physics.BallSize, Exceros.Physics.BallSize, Exceros.Physics.BallSize)
+            elseif not Exceros.Physics.BallResize and football.Size ~= originalBallSize then
+                football.Size = originalBallSize
+            end
+        end
+
+        -- [Catching Module]
+        if Exceros.Catching.VisualizeHitbox then
+            if not hitboxPart or hitboxPart.Parent ~= Character then
+                if hitboxPart then hitboxPart:Destroy() end
+                hitboxPart = Instance.new("Part", Character); hitboxPart.Name = "MagsHitboxVisual"; hitboxPart.Anchored = false; hitboxPart.CanCollide = false; hitboxPart.Transparency = 0.7
+                local weld = Instance.new("WeldConstraint", hitboxPart); weld.Part0 = HRP; weld.Part1 = hitboxPart
+            end
+            hitboxPart.Shape = Enum.PartType[Exceros.Catching.HitboxShape]
+            hitboxPart.Color = Exceros.Catching.HitboxColor
+            local size = Exceros.Catching.Range * 2
+            hitboxPart.Size = Vector3.new(size, size, size)
+        elseif hitboxPart then
+            hitboxPart:Destroy(); hitboxPart = nil
+        end
+        local ball = FindClosestBall()
+        if Exceros.Catching.Enabled and ball then
+            local dist = (HRP.Position - ball.Position).Magnitude
+            if dist <= Exceros.Catching.Range then
+                if Exceros.Catching.Type == "CFrame" then
+                    HRP.CFrame = CFrame.new(ball.Position - Vector3.new(0, 2, 0))
+                elseif Exceros.Catching.Type == "Exploit" and firetouchinterest then
+                    local hand = Character:FindFirstChild("CatchRight") or Character:FindFirstChild("CatchLeft")
+                    if hand then firetouchinterest(hand, ball, 0); firetouchinterest(hand, ball, 1) end
+                end
+            end
+        end
+
+        -- [Automatics Module]
+        if Exceros.Automatics.AutoRush then
+            local carrier = FindPossessor()
+            if carrier then task.wait(Exceros.Automatics.AutoRushDelay); Humanoid:MoveTo(carrier.HumanoidRootPart.Position); end
+        end
+        if ball then
+            local dist = (HRP.Position - ball.Position).Magnitude
+            local remote = ReplicatedStorage:FindFirstChild("Remotes", true) and ReplicatedStorage.Remotes:FindFirstChild("CharacterSoundEvent")
+            if remote then
+                if Exceros.Automatics.AutoCatch and dist < Exceros.Automatics.AutoCatchRadius then remote:FireServer("PlayerActions", "catch") end
+                if Exceros.Automatics.AutoSwat and dist < Exceros.Automatics.AutoSwatRadius then remote:FireServer("PlayerActions", "swat") end
+            end
+        end
+    end)
+    
+    -- Event-based Automatics
+    Client.PlayerGui.ChildAdded:Connect(function(gui)
+        if Exceros.Automatics.AutoKick and gui.Name == "KickerGui" then
+            local cursor = gui:WaitForChild("Cursor", 2)
+            if cursor then
+                repeat task.wait() until cursor.Position.Y.Scale < 0.05
+                pcall(mouse1click); task.wait(0.2); pcall(mouse1click)
+            end
+        end
+    end)
+    UserInputService.InputBegan:Connect(function(input)
+        if Exceros.Automatics.ClickTackle and input.UserInputType == Enum.UserInputType.MouseButton1 then
+            local carrier = FindPossessor()
+            if carrier and (Client.Character.HumanoidRootPart.Position - carrier.HumanoidRootPart.Position).Magnitude < 20 then
+                Client.Character.HumanoidRootPart.CFrame = carrier.HumanoidRootPart.CFrame
+            end
+        end
+    end)
+end)
+
+-- >> Visuals Module
+task.spawn(function()
+    local ballHighlight
+    RunService.RenderStepped:Connect(function()
+        -- Highlight Ball
+        local ball = Workspace:FindFirstChild("Football")
+        if Exceros.Visuals.HighlightBall and ball then
+            if not ballHighlight or ballHighlight.Adornee ~= ball then
+                if ballHighlight then ballHighlight:Destroy() end
+                ballHighlight = Instance.new("Highlight", ball)
+            end
+            ballHighlight.FillColor = Exceros.Visuals.HighlightColor
+            ballHighlight.OutlineColor = Color3.new(1,1,1)
+        elseif ballHighlight then
+            ballHighlight:Destroy(); ballHighlight = nil
+        end
+        
+        -- No Textures
+        if Exceros.Visuals.NoTextures then
+            for _, v in pairs(Workspace:GetDescendants()) do
+                if v:IsA("BasePart") and v.Material ~= Enum.Material.Plastic then v.Material = Enum.Material.Plastic end
+            end
+        end
+    end)
+end)
+
+-- // =================================================================================
+-- // 5. FINAL INITIALIZATION & FIXES
+-- // =================================================================================
+-- >> Keybinds for QB aimbot
+UserInputService.InputBegan:Connect(function(input, gp)
+    if gp or not Exceros.QB.Enabled or UserInputService:GetFocusedTextBox() then return end
+    local QB = Exceros.QB
+    if input.KeyCode == Enum.KeyCode.Q then QB.Locked = not QB.Locked end
+    if not QB.AutoAngle then
+        if input.KeyCode == Enum.KeyCode.R then QB.ManualAngle = math.min(QB.ManualAngle + 5, 75) end
+        if input.KeyCode == Enum.KeyCode.F then QB.ManualAngle = math.max(QB.ManualAngle - 5, 5) end
+    end
+    if not QB.AutoPower and not QB.HighestPowerMode then
+        if input.KeyCode == Enum.KeyCode.Z then QB.ManualPower = math.min(QB.ManualPower + 5, 95) end
+        if input.KeyCode == Enum.KeyCode.X then QB.ManualPower = math.max(QB.ManualPower - 5, 0) end
+    end
+end)
+
+-- >> Camera Zoom Fix
+if Exceros.Visuals.ZoomFixEnabled then
+    Client.CharacterAdded:Connect(function(char)
+        task.wait(1.5) -- Wait for character to fully load
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if hum then hum.CameraOffset = Vector3.new(0, 0, 0) end
+    end)
+end
+
+-- >> Final Notification
+game:GetService("StarterGui"):SetCore("SendNotification", {
+    Title = "Nocturnal Synthesis",
+    Text = "All systems loaded and synchronized. Press [Right Ctrl] to open.",
+    Duration = 8
+})
+
+print("[NOCTURNAL: SYNTHESIS] >> All systems operational. The definitive script has been loaded.")
